@@ -11,26 +11,30 @@ model = joblib.load('hifazat_model.pkl')
 scaler = joblib.load('hifazat_scaler.pkl')
 encoder = joblib.load('hifazat_encoder.pkl')
 
-# Load Water machine learning artifacts
+# Load Water machine learning artifacts (including water_scaler.pkl!)
 water_model = joblib.load('water_severity_model.pkl')
 water_purity_model = joblib.load('water_purity_model.pkl')
+water_scaler = joblib.load('water_scaler.pkl')
 water_encoder = joblib.load('water_label_encoder.pkl')
 
 
 def run_water_prediction(data):
     # Extract the 3 water features in exact trained order: Temperature_C, TDS_Raw, Turbidity_Raw
     features = np.array([[
-        float(data.get('Temperature_C', 25.0)),
+        float(data.get('Temperature_C', 14.38)),
         float(data.get('TDS_Raw', 0)),
         float(data.get('Turbidity_Raw', 0))
     ]])
 
-    pred_idx = water_model.predict(features)[0]
-    probabilities = water_model.predict_proba(features)[0]
+    # Scale features using water_scaler.pkl to match Colab training!
+    scaled_features = water_scaler.transform(features)
+
+    pred_idx = water_model.predict(scaled_features)[0]
+    probabilities = water_model.predict_proba(scaled_features)[0]
 
     severity_label = str(water_encoder.inverse_transform([pred_idx])[0]).strip()
     confidence = float(np.max(probabilities) * 100)
-    purity = round(float(water_purity_model.predict(features)[0]), 1)
+    purity = round(float(water_purity_model.predict(scaled_features)[0]), 1)
 
     # Map ML label to Flutter's expected lowercase UI severity ('safe', 'caution', 'unsafe')
     label_lower = severity_label.lower()
